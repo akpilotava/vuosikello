@@ -1,7 +1,8 @@
 {
  "_info": {
   "kuvaus": "CRM-vuosikellon tiedot. Vuosikello lukee ja kirjoittaa tätä tiedostoa. Älä muokkaa käsin.",
-  "versio": 1
+  "versio": 1,
+  "tallennettu": "2026-12-15T12:35:43.117Z"
  },
  "items": {
   "toive-2027-aso": {
@@ -24,7 +25,10 @@
    "toive": "",
    "tunnit": null,
    "vaihe": "ehdotus",
-   "yksikko": "aso"
+   "yksikko": "aso",
+   "tila": "",
+   "perustelu": "",
+   "muokattu": "2026-12-15T12:35:42.731Z"
   },
   "toive-2027-lv": {
    "historia": [
