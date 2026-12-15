@@ -1,0 +1,171 @@
+{
+ "_info": {
+  "kuvaus": "CRM-vuosikellon tiedot. Vuosikello lukee ja kirjoittaa tätä tiedostoa. Älä muokkaa käsin.",
+  "versio": 1
+ },
+ "items": {
+  "toive-2027-aso": {
+   "historia": [
+    {
+     "pvm": "2026-11-06",
+     "vaihe": "ehdotus"
+    }
+   ],
+   "huom": "Esittely klo 9.00–9.30. Speksi Antille ja Ruutille 16.11.2026 mennessä.",
+   "kuvaus": "",
+   "kvartaali": "",
+   "lukittu": false,
+   "luotu": "2026-11-06",
+   "omistaja": "Harriet ja Marita",
+   "otsikko": "Asumisoikeuden kehitystoive 2027",
+   "pakollinen": false,
+   "speksi": "",
+   "tavoite": "",
+   "toive": "",
+   "tunnit": null,
+   "vaihe": "ehdotus",
+   "yksikko": "aso"
+  },
+  "toive-2027-lv": {
+   "historia": [
+    {
+     "pvm": "2026-11-06",
+     "vaihe": "ehdotus"
+    }
+   ],
+   "huom": "Esittely klo 9.45–10.15. Speksi Antille ja Ruutille 16.11.2026 mennessä.",
+   "kuvaus": "",
+   "kvartaali": "",
+   "lukittu": false,
+   "luotu": "2026-11-06",
+   "omistaja": "Jari",
+   "otsikko": "Vuokran kehitystoive 2027",
+   "pakollinen": false,
+   "speksi": "",
+   "tavoite": "",
+   "toive": "",
+   "toteuttaja": "crm",
+   "tunnit": null,
+   "vaihe": "ehdotus",
+   "yksikko": "vuokra"
+  },
+  "toive-2027-markkinointi": {
+   "historia": [
+    {
+     "pvm": "2026-11-06",
+     "vaihe": "ehdotus"
+    }
+   ],
+   "huom": "Esittely klo 10.30–11.00. Speksi Antille ja Ruutille 16.11.2026 mennessä.",
+   "kuvaus": "",
+   "kvartaali": "",
+   "lukittu": false,
+   "luotu": "2026-11-06",
+   "omistaja": "Dianna",
+   "otsikko": "Markkinoinnin kehitystoive 2027",
+   "pakollinen": false,
+   "speksi": "",
+   "tavoite": "",
+   "toive": "",
+   "tunnit": null,
+   "vaihe": "ehdotus",
+   "yksikko": "markkinointi"
+  }
+ },
+ "events": {
+  "tampuuri-vastikkeet": {
+   "kuvaus": "Ajastettu Power Automate -työnkulku. Tarkista epäonnistuneet kohteet.",
+   "nimi": "Ensi vuoden vastikkeet ja vuokrat Tampuurista",
+   "pvm": "2026-10-20",
+   "toistuu": "vuosittain",
+   "tyyppi": "tapahtuma"
+  }
+ },
+ "config": {
+  "settings": {
+   "henkilot": [
+    {
+     "id": "antti",
+     "nimi": "Antti",
+     "rooli": "CRM-tiimi",
+     "yksikko": "crm"
+    },
+    {
+     "id": "ruut",
+     "nimi": "Ruut",
+     "rooli": "CRM-tiimi",
+     "yksikko": "crm"
+    },
+    {
+     "id": "oona",
+     "nimi": "Oona",
+     "rooli": "ASPA, päällikkö",
+     "yksikko": "aspa"
+    },
+    {
+     "id": "harriet",
+     "nimi": "Harriet",
+     "rooli": "ASO",
+     "yksikko": "aso"
+    },
+    {
+     "id": "marita",
+     "nimi": "Marita",
+     "rooli": "ASO",
+     "yksikko": "aso"
+    },
+    {
+     "id": "jari",
+     "nimi": "Jari",
+     "rooli": "Vuokra",
+     "yksikko": "vuokra"
+    },
+    {
+     "id": "dianna",
+     "nimi": "Dianna",
+     "rooli": "Markkinointi",
+     "yksikko": "markkinointi"
+    }
+   ],
+   "jaadytykset": [
+    {
+     "alku": "07-01",
+     "loppu": "07-31",
+     "nimi": "Kesäjäädytys"
+    },
+    {
+     "alku": "12-18",
+     "loppu": "01-06",
+     "nimi": "Joulujäädytys"
+    }
+   ],
+   "kapasiteetti": {
+    "Q1": {
+     "iso": 320,
+     "pieni": 80
+    },
+    "Q2": {
+     "iso": 320,
+     "pieni": 80
+    },
+    "Q3": {
+     "iso": 200,
+     "pieni": 60
+    },
+    "Q4": {
+     "iso": 280,
+     "pieni": 80
+    }
+   },
+   "lomat": [
+    {
+     "alku": "2026-12-24",
+     "henkilo": "antti",
+     "loppu": "2027-01-05"
+    }
+   ],
+   "muokattu": "2026-11-09T12:50:31.961Z",
+   "ylitys": 10
+  }
+ }
+}

@@ -9,7 +9,7 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=Hanken+Grotesk:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap">
 <style>:root{color-scheme:light}body{margin:0;padding:0;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style>
 <style>
-/* Layout: Havu-otsakenauha ja välilehdet; vuosikello vasemmalla, kvartaalin selite ja tilanne oikealla. Vain Avaimen brändivärit, yksi vaalea teema. */
+/* Layout: Havu-otsakenauha ja välilehdet; vuosikello vasemmalla, kvartaalin selite ja tilanne oikealla. Yksi vaalea teema. */
 :root{
   --havu:#004722; --sammal:#436F4C; --jakala:#94A898; --horsma:#FFA1E7; --vhorsma:#FCD4F4;
   --keramiikka:#FBD4C0; --vkeramiikka:#F8E6DA; --musta:#000000; --valkoinen:#FFFFFF;
@@ -568,17 +568,18 @@ window.VK_CONFIG = {
      Tyhjä = kaikki näkevät ne, ja SharePoint-oikeudet ratkaisevat, tallentuuko muutos. */
   editorGroupId: "",
   /* Valinnainen: uudelleenohjaus-URI, jos se poikkeaa sivun osoitteesta */
-  redirectUri: ""
+  redirectUri: "",
+  /* GitHub-tallennus. Tyhjänä päätellään automaattisesti osoitteesta KÄYTTÄJÄ.github.io/REPO */
+  github: { owner: "", repo: "", branch: "main", path: "data.json" }
 };
 </script>
-<script src="msal-browser.min.js"></script>
 <script type="application/json" id="vk-esikatselu">{}</script>
 </head>
 <body>
 <header class="band">
   <div class="wrap">
     <div class="brandrow">
-      <div><span class="eyebrow">Avain Asunnot · CRM-kehitys</span><h1>CRM-vuosikello</h1></div>
+      <div><span class="eyebrow">CRM-kehitys</span><h1>CRM-vuosikello</h1></div>
       <div class="yearsw" role="group" aria-label="Vuosi">
         <button type="button" id="yPrev" aria-label="Edellinen vuosi">‹</button>
         <span id="yLbl" aria-live="polite">2026</span>
@@ -1020,7 +1021,7 @@ function paintSave(){
   else if(sv.s==='err'){ cls='err'; txt='Tallennus epäonnistui klo '+hm(sv.at); }
   else if(sv.s==='ok'){ txt='Tallennettu klo '+hm(sv.at); }
   else txt=state.dbState==='ok'?'Tallennus käytössä':'Yhdistetään…';
-  el.className='savepill'+(cls?' '+cls:''); el.innerHTML=`<i></i>${esc(txt)}`; el.title=state.mode==='demo'?'Esikatselu: tiedot tallentuvat vain tähän selaimeen':'Tiedot tallentuvat SharePointiin';
+  el.className='savepill'+(cls?' '+cls:''); el.innerHTML=`<i></i>${esc(txt)}`; el.title=state.mode==='demo'?'Esikatselu: tiedot tallentuvat vain tähän selaimeen':(state.mode==='github'?'Tiedot tallentuvat GitHubiin tiedostoon data.json':'Tiedot tallentuvat SharePointiin');
 }
 async function write(fn){
   if(!state.db){ toast(state.dbState==='login'?'Kirjaudu ensin sisään.':'Tallennus ei ole käytettävissä. Lataa sivu uudelleen.'); return false; }
@@ -1029,7 +1030,9 @@ async function write(fn){
   try{ await fn(state.db); state._lastErr=null; setSave('ok'); return true; }
   catch(e){
     const code=e&&e.code; state._lastErr=code;
-    if(code==='not_writer'){ state.canWrite=false; state._settingsTouched=false; render(); if(state.tab==='asetukset') renderSettings(); toast('Sinulla ei ole muokkausoikeutta vuosikellon SharePoint-kansioon. Muutos ei tallentunut.'); }
+    if(code==='not_writer'){ state.canWrite=false; state._settingsTouched=false; render(); if(state.tab==='asetukset') renderSettings(); toast(state.mode==='github'?'GitHub-avaimella ei ole kirjoitusoikeutta tähän repoon. Muutos ei tallentunut.':'Sinulla ei ole muokkausoikeutta vuosikellon SharePoint-kansioon. Muutos ei tallentunut.'); }
+    else if(code==='auth'&&state.mode==='github'){ state.backend.logout(); state.canWrite=false; state._settingsTouched=false; render(); toast('GitHub-avain ei kelpaa tai on vanhentunut. Kirjaudu uudelleen muokkaajaksi.'); }
+    else if(code==='rate') toast('GitHubin rajapinnan raja täyttyi hetkeksi. Yritä uudelleen muutaman minuutin päästä.');
     else if(code==='conflict') toast('Joku muu tallensi juuri samaan aikaan. Näkymä päivitettiin uusimpiin tietoihin: tee muutos uudelleen.');
     else if(code==='auth') toast('Kirjautuminen on vanhentunut. Lataa sivu uudelleen.');
     else if(code==='invalid_argument') toast('Tallennus ei onnistunut: kohdetta ei enää löydy.');
@@ -1060,14 +1063,15 @@ function hideHelp(){ const p=$('#pop'); p.hidden=true; p._for=null; }
 function renderStatus(){
   const el=$('#status');
   if(state.mode==='demo') el.innerHTML='<div class="banner info"><b>Esikatselutila</b>Kirjautumista ja SharePointia ei ole vielä määritetty, joten muutokset tallentuvat vain tähän selaimeen. Käyttöönotto: ASENNUSOHJE.md.</div>';
-  else if(state.dbState==='login') el.innerHTML='<div class="banner info"><b>Kirjaudu sisään</b>Vuosikello käyttää Avaimen Microsoft-tunnusta.<div style="margin-top:10px"><button type="button" class="btn primary" data-login>Kirjaudu Microsoft-tunnuksella</button></div></div>';
+  else if(state.dbState==='login') el.innerHTML='<div class="banner info"><b>Kirjaudu sisään</b>Kirjaudu organisaatiosi Microsoft-tunnuksella.<div style="margin-top:10px"><button type="button" class="btn primary" data-login>Kirjaudu Microsoft-tunnuksella</button></div></div>';
   else if(state.dbState==='loading') el.innerHTML='<span class="chip">Haetaan tietoja SharePointista…</span>';
   else if(state.dbState==='error') el.innerHTML=`<div class="banner" role="alert"><b>Tietoja ei saatu</b>${esc(state.errMsg||'Lataa sivu uudelleen.')}</div>`;
+  else if(state.mode==='github'&&!writable()) el.innerHTML='<div class="banner info"><b>Vuosikellon ajantasainen tilanne</b>CRM-tiimi päivittää tiedot, ja muutokset näkyvät täällä muutaman minuutin kuluessa. <button type="button" class="linkbtn" data-ghlogin>Muokkaajan kirjautuminen</button></div>';
   else if(!writable()) el.innerHTML='<div class="banner info"><b>Sinulla on katseluoikeus</b>Näet kaikkien kehitystöiden tilanteen. CRM-tiimi kirjaa ja päivittää tiedot.</div>';
   else el.innerHTML='';
   paintSave(); paintWho();
 }
-function paintWho(){ const el=$('#whoami'); if(!el) return; if(state.me&&state.mode==='graph'){ el.innerHTML=`<span>${esc(state.me.name||state.me.username||'')}</span><button type="button" class="linkbtn" data-logout>Kirjaudu ulos</button>`; el.hidden=false; } else el.hidden=true; }
+function paintWho(){ const el=$('#whoami'); if(!el) return; if(state.mode==='github'&&state.backend&&state.backend.hasToken()){ el.innerHTML='<span>Muokkaustila</span><button type="button" class="linkbtn" data-ghlogout>Kirjaudu ulos</button>'; el.hidden=false; return; } if(state.me&&state.mode==='graph'){ el.innerHTML=`<span>${esc(state.me.name||state.me.username||'')}</span><button type="button" class="linkbtn" data-logout>Kirjaudu ulos</button>`; el.hidden=false; } else el.hidden=true; }
 
 /* ================= Vuosikello (SVG) ================= */
 const CX=500,CY=500;
@@ -1568,6 +1572,7 @@ function renderGuide(){
 /* ================= Näkymä: Asetukset ================= */
 function storeInfo(){
   const c=window.VK_CONFIG||{},w=writable(),f=esc(c.folder||'CRM-vuosikello');
+  if(state.mode==='github') return `<div class="card" style="margin-bottom:18px"><h3>Mihin tiedot tallentuvat</h3>${bl(['GitHub-repoon tiedostoon data.json','Kaikki, joilla on sivun osoite, näkevät tiedot ilman kirjautumista','Muutokset näkyvät muille muutaman minuutin kuluessa','Vain muokkaajat, joilla on GitHub-avain, voivat tallentaa','Jokainen tallennus jää GitHubin historiaan: vanhan version voi palauttaa','Repo on julkinen, joten tiedot ovat julkisia'])}<p class="small" style="margin:10px 0 0"><b>Tila nyt:</b> ${writable()?'muokkaustila':'vain luku'}</p></div>`;
   if(state.mode==='demo') return `<div class="card" style="margin-bottom:18px"><h3>Mihin tiedot tallentuvat</h3>${bl(['Esikatselutila: muutokset tallentuvat vain tähän selaimeen','Käyttöönoton jälkeen tiedot ja liitteet tallentuvat SharePointiin','Käyttöönotto: ASENNUSOHJE.md'])}</div>`;
   const st=state.dbState==='ok'?'yhteys kunnossa':state.dbState==='loading'?'haetaan':state.dbState==='login'?'ei kirjautunut':'yhteysvirhe';
   return `<div class="card" style="margin-bottom:18px"><h3>Mihin tiedot tallentuvat</h3>${bl([`SharePointiin tiedostoon ${f}/vuosikello-data.json`,'Sama tieto näkyy kaikille, joilla on lukuoikeus kansioon','Asetukset ja lomat tallentuvat automaattisesti, tila näkyy alareunan palkissa','Kehitystoiveet ja vuosittain toistuvat tallentuvat lomakkeen Tallenna-napista',`Liitteet tallentuvat kansioon ${f}/Liitteet/toiveen tunnus`,'SharePointin versiohistoria toimii varmuuskopiona','Tasot, suodattimet ja avatut osiot muistetaan vain tällä selaimella'])}<p class="small" style="margin:10px 0 0"><b>Tila nyt:</b> SharePoint ${esc(st)} · muokkaus ${w?'sallittu':'vain luku'}</p></div>`;
@@ -1713,7 +1718,7 @@ function renderEditor(){
 function tunnusOf(it){ let h=2166136261; const x=String(it&&it.id||''); for(let i=0;i<x.length;i++){ h^=x.charCodeAt(i); h=Math.imul(h,16777619); } return 'KT-'+(h>>>0).toString(36).toUpperCase().padStart(7,'0').slice(-5); }
 function fmtSize(b){ b=+b||0; if(b<1024) return b+' t'; if(b<1048576) return Math.round(b/1024)+' kt'; return (b/1048576).toFixed(1).replace('.',',')+' Mt'; }
 function attachSec(v){
-  if(!v||!v.id) return '';
+  if(!v||!v.id||state.mode!=='graph') return '';
   return `<div class="sec" id="attSec" data-att="${esc(v.id)}"><div class="sechead"><h3>Liitteet${hq('liitteet')}</h3><span class="tunnus" title="Toiveen pysyvä tunnus ja liitekansion nimi">${esc(tunnusOf(v))}</span></div><div id="attBody"><p class="small muted" style="margin:0">Haetaan liitteitä…</p></div></div>`;
 }
 async function loadAttachments(v){
@@ -1743,6 +1748,8 @@ async function uploadFiles(v,files){
   loadAttachments(v);
 }
 document.addEventListener('click',e=>{
+  if(e.target.closest('[data-ghlogin]')){ openGhLogin(); return; }
+  if(e.target.closest('[data-ghlogout]')){ if(state.backend&&state.backend.logout) state.backend.logout(); location.reload(); return; }
   if(e.target.closest('[data-login]')&&state.auth){ state.auth.login(); return; }
   if(e.target.closest('[data-logout]')&&state.auth){ state.auth.logout(); return; }
   const d=e.target.closest('[data-attdel]'); if(d){ const id=d.getAttribute('data-attdel'),nm=d.getAttribute('data-attname'),it=ed&&ed.orig;
@@ -1998,7 +2005,7 @@ function makeStore(backend,init){
     onSnapshot:next=>{ const k=c+'/'+id; (L.d[k]=L.d[k]||[]).push(next); setTimeout(()=>call(next,sD(c,id)),0); return ()=>{ L.d[k]=L.d[k].filter(f=>f!==next); }; }});
   const db={collection:c=>({path:c,doc:id=>ref(c,id||newDocId()),onSnapshot:next=>{ (L.c[c]=L.c[c]||[]).push(next); setTimeout(()=>call(next,sC(c)),0); return ()=>{ L.c[c]=L.c[c].filter(f=>f!==next); }; }}),
     doc:p=>{ const i=p.indexOf('/'); return ref(p.slice(0,i),p.slice(i+1)); }};
-  async function refresh(){ if(busy||!backend.head) return; try{ const e=await backend.head(); if(e&&e!==etag&&!busy){ const r=await backend.load(); if(busy) return; data=isObj(r.data)?r.data:{}; etag=r.etag; emit(); } }catch(e){} }
+  async function refresh(){ if(busy) return; if(backend.peek){ try{ const r=await backend.peek(); if(busy||!r||r.etag===etag) return; data=isObj(r.data)?r.data:{}; etag=r.etag; emit(); }catch(e){} return; } if(!backend.head) return; try{ const e=await backend.head(); if(e&&e!==etag&&!busy){ const r=await backend.load(); if(busy) return; data=isObj(r.data)?r.data:{}; etag=r.etag; emit(); } }catch(e){} }
   return {db,refresh};
 }
 function localBackend(seed){
@@ -2063,6 +2070,63 @@ function graphBackend(cfg,getToken){
     async attDelete(id){ return g(`/drives/${driveId}/items/${id}`,{method:'DELETE'}); }
   };
 }
+function ghBackend(c){
+  const API='https://api.github.com',K='vk.ghtoken';
+  const tok=()=>{ try{ return localStorage.getItem(K)||''; }catch(_){ return ''; } };
+  const enc=x=>{ const b=new TextEncoder().encode(x); let bin=''; for(let i=0;i<b.length;i+=0x8000) bin+=String.fromCharCode.apply(null,b.subarray(i,i+0x8000)); return btoa(bin); };
+  const dec=x=>{ const bin=atob(String(x||'').replace(/\s/g,'')); const u=new Uint8Array(bin.length); for(let i=0;i<bin.length;i++) u[i]=bin.charCodeAt(i); return new TextDecoder().decode(u); };
+  const fnv=x=>{ let h=2166136261; for(let i=0;i<x.length;i++){ h^=x.charCodeAt(i); h=Math.imul(h,16777619); } return (h>>>0).toString(36); };
+  const cPath=`/repos/${encodeURIComponent(c.owner)}/${encodeURIComponent(c.repo)}/contents/${String(c.path).split('/').map(encodeURIComponent).join('/')}`;
+  async function api(url,opts={},t){
+    t=t===undefined?tok():t; const h=Object.assign({Accept:'application/vnd.github+json'},opts.headers||{}); if(t) h.Authorization='Bearer '+t;
+    let r; try{ r=await fetch(API+url,Object.assign({},opts,{headers:h,cache:'no-store'})); }catch(e){ throw {code:'network'}; }
+    if(r.status===401) throw {code:'auth'};
+    if(r.status===403||r.status===429){ throw {code:r.headers.get('x-ratelimit-remaining')==='0'?'rate':'not_writer'}; }
+    if(r.status===404) throw {code:'not_found'};
+    if(r.status===409||r.status===422) throw {code:'conflict'};
+    if(!r.ok) throw {code:'http',status:r.status};
+    return r.status===204?null:r.json();
+  }
+  async function metaApi(){ try{ return await api(cPath+'?ref='+encodeURIComponent(c.branch)); }catch(e){ if(e.code==='not_found') return null; throw e; } }
+  async function loadApi(){ const m=await metaApi(); if(!m) return {data:{},etag:null}; let d; try{ d=JSON.parse(dec(m.content)||'{}'); }catch(e){ throw {code:'bad_json'}; } return {data:d,etag:m.sha}; }
+  async function loadRaw(){
+    let r; try{ r=await fetch(`https://raw.githubusercontent.com/${encodeURIComponent(c.owner)}/${encodeURIComponent(c.repo)}/${encodeURIComponent(c.branch)}/${c.path}?t=${Date.now()}`,{cache:'no-store'}); }catch(e){ throw {code:'network'}; }
+    if(r.status===404) return {data:{},etag:'raw:0'}; if(!r.ok) throw {code:'http',status:r.status};
+    const tx=await r.text(); let d; try{ d=tx?JSON.parse(tx):{}; }catch(e){ throw {code:'bad_json'}; } return {data:d,etag:'raw:'+fnv(tx)};
+  }
+  const load=()=>tok()?loadApi():loadRaw();
+  return {
+    hasToken:()=>!!tok(),
+    logout(){ try{ localStorage.removeItem(K); }catch(_){} },
+    async checkToken(t){
+      try{ const r=await api(`/repos/${encodeURIComponent(c.owner)}/${encodeURIComponent(c.repo)}`,{},t); if(r&&r.permissions&&r.permissions.push===false) return 'GitHub-avaimella ei ole kirjoitusoikeutta tähän repoon.'; return true; }
+      catch(e){ return e.code==='auth'?'GitHub-avain ei kelpaa tai se on vanhentunut.':(e.code==='not_found'?'GitHub-avaimella ei ole pääsyä tähän repoon.':'Tarkistus ei onnistunut. Tarkista verkkoyhteys.'); }
+    },
+    load, peek:load,
+    async save(d,etag){
+      if(!tok()) throw {code:'not_writer'};
+      const cur=await metaApi();
+      if((cur&&cur.sha!==etag)||(!cur&&etag)) throw {code:'conflict'};
+      const body={message:'Vuosikello: tietojen päivitys',branch:c.branch,content:enc(JSON.stringify(Object.assign({},d,{_info:Object.assign({},isObj(d._info)?d._info:{},{tallennettu:new Date().toISOString()})}),null,1))};
+      if(cur) body.sha=cur.sha;
+      const res=await api(cPath,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+      return res&&res.content&&res.content.sha;
+    }
+  };
+}
+function openGhLogin(){
+  const ov=$('#overlay');
+  ov.innerHTML=`<div class="sheet narrow" role="dialog" aria-modal="true" aria-labelledby="ghT"><div class="sheet-head"><h2 id="ghT">Muokkaajan kirjautuminen</h2><button type="button" class="x" data-close aria-label="Sulje">×</button></div>
+  <div class="sheet-body">${bl(['Vain CRM-tiimille: muut näkevät vuosikellon ilman kirjautumista','Tarvitset GitHub-avaimen, jolla on kirjoitusoikeus tämän repon sisältöön','GitHub-avain tallentuu vain tähän selaimeen'])}
+    <label class="field"><span>GitHub-avain</span><input type="password" id="ghTok" autocomplete="off" spellcheck="false" placeholder="github_pat_..."></label>
+    <details><summary class="small" style="cursor:pointer;font-weight:600">Miten avain tehdään?</summary><ol class="small" style="margin:8px 0 0;padding-left:20px;display:grid;gap:4px"><li>GitHubissa: oikean yläkulman profiilikuva → Settings</li><li>Vasemmalta alhaalta: Developer settings → Personal access tokens → Fine-grained tokens → Generate new token</li><li>Token name: Vuosikello. Expiration: esim. 1 vuosi</li><li>Repository access: Only select repositories → valitse tämä repo</li><li>Permissions → Repository permissions → Contents: Read and write</li><li>Generate token, kopioi avain ja liitä se yllä olevaan kenttään</li></ol></details>
+    <p class="small" id="ghMsg" style="margin:0;font-weight:600"></p></div>
+  <div class="sheet-foot"><div class="right"><button type="button" class="btn ghost" data-close>Peruuta</button><button type="button" class="btn primary" id="ghGo">Kirjaudu</button></div></div></div>`;
+  ov.hidden=false; document.body.style.overflow='hidden';
+  setTimeout(()=>{ const i=$('#ghTok'); if(i) i.focus(); },30);
+  const go=async()=>{ const t=$('#ghTok').value.trim(),m=$('#ghMsg'); if(!t){ m.textContent='Liitä avain kenttään.'; return; } m.textContent='Tarkistetaan…'; const ok=await state.backend.checkToken(t); if(ok!==true){ m.textContent=ok; return; } try{ localStorage.setItem('vk.ghtoken',t); }catch(_){ m.textContent='Selain esti avaimen tallennuksen.'; return; } location.reload(); };
+  $('#ghGo').addEventListener('click',go); $('#ghTok').addEventListener('keydown',e=>{ if(e.key==='Enter') go(); });
+}
 function makeAuth(cfg){
   const scopes=['User.Read','Sites.ReadWrite.All'].concat(cfg.editorGroupId?['GroupMember.Read.All']:[]);
   const here=location.origin+location.pathname;
@@ -2084,7 +2148,10 @@ async function checkEditor(cfg,B){ if(!cfg.editorGroupId) return null; try{ cons
   let seed={}; try{ const el=document.getElementById('vk-esikatselu'); seed=JSON.parse(el?el.textContent:'{}'); }catch(_){}
   let backend;
   const fail=(msg)=>{ state.dbState='error'; state.errMsg=msg; render(); };
-  if(!cfg.tenantId||!cfg.clientId||!cfg.siteUrl||/TENANT|SIVUSTO/.test(cfg.siteUrl)){ state.mode='demo'; backend=localBackend(seed); }
+  const ghc=Object.assign({owner:'',repo:'',branch:'main',path:'data.json'},cfg.github||{});
+  if(!ghc.owner&&/\.github\.io$/i.test(location.hostname)){ ghc.owner=location.hostname.split('.')[0]; ghc.repo=ghc.repo||location.pathname.split('/').filter(Boolean)[0]||location.hostname; }
+  if(ghc.owner&&ghc.repo&&!(cfg.tenantId&&cfg.clientId)){ state.mode='github'; backend=ghBackend(ghc); state.canWrite=backend.hasToken()?null:false; }
+  else if(!cfg.tenantId||!cfg.clientId||!cfg.siteUrl||/TENANT|SIVUSTO/.test(cfg.siteUrl)){ state.mode='demo'; backend=localBackend(seed); }
   else{
     state.mode='graph';
     if(!window.msal){ fail('Kirjautumiskirjastoa ei löytynyt. Tarkista, että msal-browser.min.js on samassa kansiossa kuin index.html.'); return; }
@@ -2100,12 +2167,16 @@ async function checkEditor(cfg,B){ if(!cfg.editorGroupId) return null; try{ cons
   state.backend=backend;
   let init;
   try{ init=await backend.load(); }
-  catch(e){ fail(e.code==='not_writer'?'Sinulla ei ole lukuoikeutta vuosikellon tietoihin. Pyydä oikeus CRM-tiimiltä.':(e.code==='bad_json'?'Tietotiedosto on vioittunut. Palauta edellinen versio SharePointin versiohistoriasta.':'Tietoja ei saatu haettua. Lataa sivu uudelleen.')); return; }
+  catch(e){ if(state.mode==='github'&&e.code==='auth'){ backend.logout(); location.reload(); return; } fail(state.mode==='github'?(e.code==='rate'?'GitHubin hakuraja täyttyi hetkeksi. Lataa sivu uudelleen muutaman minuutin päästä.':(e.code==='bad_json'?'Tietotiedosto data.json on vioittunut. Palauta edellinen versio GitHubin historiasta.':'Tietoja ei saatu haettua GitHubista. Lataa sivu uudelleen.')):e.code==='not_writer'?'Sinulla ei ole lukuoikeutta vuosikellon tietoihin. Pyydä oikeus CRM-tiimiltä.':(e.code==='bad_json'?'Tietotiedosto on vioittunut. Palauta edellinen versio SharePointin versiohistoriasta.':'Tietoja ei saatu haettua. Lataa sivu uudelleen.')); return; }
   const store=makeStore(backend,init),db=store.db; state.store=store; state.db=db;
   db.collection('items').onSnapshot(s=>{ state.items=s.docs.map(d=>Object.assign({},d.data(),{id:d.id})); state.loaded.items=true; if(ed&&ed.orig&&ed.touched.size===0){ const n=state.items.find(i=>i.id===ed.orig.id); if(n) ed.orig=n; } if(state.plan) state.plan=null; if(state.tab!=='asetukset') scheduleRender(); else renderStatus(); });
   db.collection('events').onSnapshot(s=>{ state.events=s.docs.map(d=>Object.assign({},d.data(),{id:d.id})); state.loaded.events=true; if(state.tab!=='asetukset') scheduleRender(); });
   db.doc('config/settings').onSnapshot(s=>{ state.settingsDoc=s.exists?s.data():null; state.loaded.settings=true; scheduleRender(); });
   state.dbState='ok'; render();
+  if(state.mode==='github'){
+    setInterval(()=>store.refresh(),backend.hasToken()?60000:120000);
+    document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='visible') store.refresh(); });
+  }
   if(state.mode==='graph'){
     const w=await checkEditor(cfg,backend); if(w!==null){ state.canWrite=w; if(!$('#setForm')||!state._settingsTouched) render(); else renderStatus(); }
     setInterval(()=>store.refresh(),60000);
